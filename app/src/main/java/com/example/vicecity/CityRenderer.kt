@@ -16,6 +16,7 @@ import kotlin.math.*
  * Geometry, pedestrians, traffic and lighting are generated locally.
  */
 class CityRenderer : GLSurfaceView.Renderer {
+    private val simulation = SandboxSimulation()
     private var program = 0
     private var aPos = 0
     private var aNormal = 0
@@ -126,6 +127,10 @@ class CityRenderer : GLSurfaceView.Renderer {
         lastFrame = now
         elapsed += dt
         updateWorld(dt)
+        val minute = simulation.gameMinutes
+        val daylight = (sin((minute - 360f) / 1440f * (Math.PI * 2.0)).toFloat() * 0.5f + 0.5f).coerceIn(0.12f, 1f)
+        val sunset = (1f - abs(minute - 19f * 60f) / 210f).coerceIn(0f, 1f)
+        GLES20.glClearColor(0.10f + daylight * 0.48f + sunset * 0.20f, 0.12f + daylight * 0.57f + sunset * 0.12f, 0.18f + daylight * 0.60f - sunset * 0.08f, 1f)
         GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT or GLES20.GL_DEPTH_BUFFER_BIT)
         GLES20.glUseProgram(program)
 
@@ -139,41 +144,31 @@ class CityRenderer : GLSurfaceView.Renderer {
         GLES20.glUniform3f(uEye, eyeX, eyeY, eyeZ)
 
         drawWorld()
-        for (car in traffic) drawCar(car.x, car.z, car.yaw, car.color, false)
-        for (ped in pedestrians) drawHuman(ped.x, ped.z, ped.yaw, ped.phase, false)
+        for (car in simulation.traffic) drawCar(car.x, car.z, car.yaw,
+            floatArrayOf(car.kind.r, car.kind.g, car.kind.b), false)
+        for (car in simulation.police) {
+            drawCar(car.x, car.z, car.yaw, floatArrayOf(0.82f,0.84f,0.82f), false)
+            val flash = sin(car.sirenPhase) > 0f
+            boxRot(car.x - sin(car.yaw) * 0.43f, 1.36f, car.z + cos(car.yaw) * 0.18f,
+                0.34f, 0.12f, 0.18f, if (flash) 0.95f else 0.12f, 0.08f, 0.08f, car.yaw)
+            boxRot(car.x + sin(car.yaw) * 0.43f, 1.36f, car.z + cos(car.yaw) * 0.18f,
+                0.34f, 0.12f, 0.18f, 0.08f, 0.18f, if (flash) 0.95f else 0.12f, car.yaw)
+        }
+        for (ped in simulation.pedestrians) drawHuman(ped.x, ped.z, ped.yaw, ped.phase + elapsed * 4f, false)
+        for (shot in simulation.projectiles) sphereAt(shot.x, shot.y, shot.z, 0.10f, 0.10f, 0.10f,
+            1f, if (shot.explosive) 0.42f else 0.82f, 0.18f)
         if (driving) drawCar(playerX, playerZ, playerYaw, floatArrayOf(0.88f,0.12f,0.075f), true)
         else drawHuman(playerX, playerZ, playerYaw, elapsed * 7f, true)
     }
 
     private fun updateWorld(dt: Float) {
-        if (driving) {
-            speed += moveY * dt * 9.0f
-            speed *= 0.985f
-            speed = speed.coerceIn(-5.5f, 13f)
-            steer = moveX
-            playerYaw += steer * dt * (0.8f + abs(speed) * 0.09f) * if (speed < 0f) -1f else 1f
-            playerX -= sin(playerYaw) * speed * dt
-            playerZ -= cos(playerYaw) * speed * dt
-        } else {
-            val forward = -moveY * 4.2f
-            val sideways = moveX * 3.6f
-            if (abs(forward) + abs(sideways) > 0.1f) {
-                playerYaw = atan2(-sideways, -forward)
-                playerX += -sin(playerYaw) * (abs(forward) + abs(sideways) * 0.65f) * dt
-                playerZ += -cos(playerYaw) * (abs(forward) + abs(sideways) * 0.65f) * dt
-            }
-        }
-        pedestrians.forEachIndexed { index, p ->
-            p.z += sin(elapsed * 0.34f + p.phase) * dt * p.pace
-            p.x += cos(elapsed * 0.22f + p.phase) * dt * 0.12f
-            if (p.z > 46f) p.z = -46f
-            if (p.z < -46f) p.z = 46f
-        }
-        traffic.forEach { c ->
-            c.z += if (c.x < 0f) -dt * 5.2f else dt * 4.6f
-            if (c.z < -76f) c.z = 76f
-            if (c.z > 76f) c.z = -76f
-        }
+        simulation.update(dt, moveX, moveY)
+        playerX = simulation.playerX
+        playerZ = simulation.playerZ
+        playerYaw = if (simulation.driving) simulation.vehicleYaw else simulation.playerYaw
+        speed = simulation.vehicleSpeed
+        driving = simulation.driving
+        elapsed += dt
     }
 
     private fun drawWorld() {
@@ -297,7 +292,21 @@ class CityRenderer : GLSurfaceView.Renderer {
         GLES20.glDrawArrays(GLES20.GL_TRIANGLES,0,count)
     }
 
-    fun setDrivingMode(enabled: Boolean) { driving = enabled; speed = 0f }
+    fun setDrivingMode(enabled: Boolean) {
+        simulation.setDrivingMode(enabled)
+        driving = simulation.driving
+        speed = simulation.vehicleSpeed
+    }
+
+    fun toggleVehicle(): Boolean {
+        driving = simulation.toggleVehicle()
+        speed = simulation.vehicleSpeed
+        return driving
+    }
+
+    fun fire() = simulation.fire()
+    fun cycleWeapon() = simulation.cycleWeapon()
+    fun getSimulation(): SandboxSimulation = simulation
 
     fun onTouchEvent(event: MotionEvent): Boolean {
         when (event.actionMasked) {
