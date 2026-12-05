@@ -125,14 +125,14 @@ class MainActivity : AppCompatActivity() {
         })
 
         val upgrade = Button(this).apply {
-            text = "UPGRADE  $500"
+            text = "UPGRADE  \\$500"
             isAllCaps = false
             textSize = 10f
             setTextColor(Color.WHITE)
             background = buttonBackground(0xDD8C6935.toInt())
             setOnClickListener {
                 val ok = game.upgradeVehicle()
-                status.text = if (ok) "VEHICLE UPGRADED" else "ENTER A VEHICLE • $500"
+                status.text = if (ok) "VEHICLE UPGRADED" else "ENTER A VEHICLE • \\$500"
             }
         }
         root.addView(upgrade, FrameLayout.LayoutParams(136, 48, Gravity.TOP or Gravity.START).apply {
