@@ -1,24 +1,112 @@
 package com.example.vicecity
 
+import android.media.AudioManager
+import android.media.ToneGenerator
 import android.os.Bundle
+import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
+import android.widget.Button
+import android.widget.FrameLayout
+import android.widget.TextView
+import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
 import androidx.appcompat.app.AppCompatActivity
 
 class MainActivity : AppCompatActivity() {
     private lateinit var game: GameView
+    private lateinit var modeButton: Button
+    private lateinit var status: TextView
+    private var driving = false
+    private var tone: ToneGenerator? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        tone = ToneGenerator(AudioManager.STREAM_MUSIC, 65)
         game = GameView(this)
-        setContentView(game)
+        val root = FrameLayout(this).apply { setBackgroundColor(Color.BLACK) }
+        root.addView(game, FrameLayout.LayoutParams(-1, -1))
+
+        status = TextView(this).apply {
+            text = "SUNSET DISTRICT   •   FREE ROAM"
+            setTextColor(Color.WHITE)
+            textSize = 12f
+            typeface = Typeface.create("sans-serif-condensed", Typeface.BOLD)
+            letterSpacing = 0.12f
+            setPadding(22, 14, 22, 14)
+            background = panel()
+        }
+        root.addView(status, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.START).apply {
+            leftMargin = 18; topMargin = 18
+        })
+
+        val hint = TextView(this).apply {
+            text = "LEFT: MOVE / DRIVE     RIGHT: LOOK"
+            setTextColor(0xFFE8EDF2.toInt())
+            textSize = 10f
+            letterSpacing = 0.08f
+            setPadding(16, 10, 16, 10)
+            background = panel()
+        }
+        root.addView(hint, FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.START).apply {
+            leftMargin = 18; bottomMargin = 18
+        })
+
+        modeButton = Button(this).apply {
+            text = "ENTER VEHICLE"
+            isAllCaps = false
+            textSize = 12f
+            setTextColor(Color.WHITE)
+            typeface = Typeface.DEFAULT_BOLD
+            background = buttonBackground(0xFFB94B32.toInt())
+            setOnClickListener {
+                driving = !driving
+                game.setDrivingMode(driving)
+                text = if (driving) "EXIT VEHICLE" else "ENTER VEHICLE"
+                status.text = if (driving) "SUNSET DISTRICT   •   DRIVING" else "SUNSET DISTRICT   •   ON FOOT"
+                tone?.startTone(ToneGenerator.TONE_PROP_ACK, 100)
+            }
+        }
+        root.addView(modeButton, FrameLayout.LayoutParams(180, 58, Gravity.BOTTOM or Gravity.END).apply {
+            rightMargin = 20; bottomMargin = 20
+        })
+
+        val horn = Button(this).apply {
+            text = "HORN"
+            isAllCaps = false
+            textSize = 11f
+            setTextColor(Color.WHITE)
+            background = buttonBackground(0xDD263442.toInt())
+            setOnClickListener { tone?.startTone(ToneGenerator.TONE_CDMA_ALERT_CALL_GUARD, 420) }
+        }
+        root.addView(horn, FrameLayout.LayoutParams(112, 52, Gravity.BOTTOM or Gravity.END).apply {
+            rightMargin = 214; bottomMargin = 23
+        })
+        setContentView(root)
         window.decorView.systemUiVisibility = (
-                View.SYSTEM_UI_FLAG_FULLSCREEN or
-                View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
-                View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY)
+            View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
+            View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+        )
     }
 
-    override fun onTouchEvent(event: MotionEvent): Boolean {
-        return game.onTouchEvent(event)
+    private fun panel() = GradientDrawable().apply {
+        setColor(0xB9152029.toInt())
+        cornerRadius = 18f
+        setStroke(1, 0x557F9BAA)
+    }
+
+    private fun buttonBackground(color: Int) = GradientDrawable().apply {
+        setColor(color)
+        cornerRadius = 18f
+        setStroke(1, 0x88FFFFFF.toInt())
+    }
+
+    override fun onTouchEvent(event: MotionEvent): Boolean = game.onTouchEvent(event)
+
+    override fun onDestroy() {
+        tone?.release()
+        tone = null
+        super.onDestroy()
     }
 }
