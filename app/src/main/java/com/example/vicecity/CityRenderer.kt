@@ -61,12 +61,14 @@ class CityRenderer : GLSurfaceView.Renderer {
     private val traffic = mutableListOf<TrafficCar>()
 
     private val vertexShader = """
+        #version 300 es
+        precision highp float;
         uniform mat4 uMVP;
         uniform mat4 uModel;
-        attribute vec3 aPosition;
-        attribute vec3 aNormal;
-        varying vec3 vNormal;
-        varying vec3 vWorld;
+        in vec3 aPosition;
+        in vec3 aNormal;
+        out vec3 vNormal;
+        out vec3 vWorld;
         void main() {
             vec4 world = uModel * vec4(aPosition, 1.0);
             vWorld = world.xyz;
@@ -75,11 +77,13 @@ class CityRenderer : GLSurfaceView.Renderer {
         }
     """.trimIndent()
     private val fragmentShader = """
+        #version 300 es
         precision mediump float;
         uniform vec4 uColor;
         uniform vec3 uEye;
-        varying vec3 vNormal;
-        varying vec3 vWorld;
+        in vec3 vNormal;
+        in vec3 vWorld;
+        out vec4 fragColor;
         void main() {
             vec3 n = normalize(vNormal);
             vec3 lightDir = normalize(vec3(-0.42, 0.82, 0.36));
@@ -88,7 +92,7 @@ class CityRenderer : GLSurfaceView.Renderer {
             float fog = clamp((length(vWorld - uEye) - 38.0) / 100.0, 0.0, 0.72);
             vec3 fogColor = vec3(0.56, 0.72, 0.80);
             vec3 lit = uColor.rgb * light;
-            gl_FragColor = vec4(mix(lit, fogColor, fog), uColor.a);
+            fragColor = vec4(mix(lit, fogColor, fog), uColor.a);
         }
     """.trimIndent()
 
