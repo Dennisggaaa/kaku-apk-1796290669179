@@ -112,6 +112,32 @@ class MainActivity : AppCompatActivity() {
         root.addView(weapon, FrameLayout.LayoutParams(132, 48, Gravity.TOP or Gravity.END).apply {
             rightMargin = 20; topMargin = 154
         })
+        val spawn = Button(this).apply {
+            text = "SPAWN CAR"
+            isAllCaps = false
+            textSize = 11f
+            setTextColor(Color.WHITE)
+            background = buttonBackground(0xDD345A4A.toInt())
+            setOnClickListener { game.spawnNextVehicle(); tone?.startTone(ToneGenerator.TONE_PROP_ACK, 80) }
+        }
+        root.addView(spawn, FrameLayout.LayoutParams(136, 48, Gravity.TOP or Gravity.START).apply {
+            leftMargin = 18; topMargin = 76
+        })
+
+        val upgrade = Button(this).apply {
+            text = "UPGRADE  $500"
+            isAllCaps = false
+            textSize = 10f
+            setTextColor(Color.WHITE)
+            background = buttonBackground(0xDD8C6935.toInt())
+            setOnClickListener {
+                val ok = game.upgradeVehicle()
+                status.text = if (ok) "VEHICLE UPGRADED" else "ENTER A VEHICLE • $500"
+            }
+        }
+        root.addView(upgrade, FrameLayout.LayoutParams(136, 48, Gravity.TOP or Gravity.START).apply {
+            leftMargin = 18; topMargin = 132
+        })
         setContentView(root)
         handler.post(hudRefresh)
         window.decorView.systemUiVisibility = (
