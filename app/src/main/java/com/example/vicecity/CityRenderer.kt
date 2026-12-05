@@ -43,6 +43,10 @@ class CityRenderer : GLSurfaceView.Renderer {
     private var steer = 0f
     private var lastX = 0f
     private var lastY = 0f
+    private var leftPointerId = -1
+    private var rightPointerId = -1
+    private var rightLastX = 0f
+    private var rightLastY = 0f
     private var screenWidth = 1f
     private var screenHeight = 1f
     private var leftTouch = false
@@ -137,7 +141,7 @@ class CityRenderer : GLSurfaceView.Renderer {
         val followDistance = if (driving) 10.5f else 7.2f
         val eyeX = playerX + sin(cameraYaw) * followDistance
         val eyeZ = playerZ + cos(cameraYaw) * followDistance
-        val eyeY = if (driving) 6.1f else 4.5f
+        val eyeY = (if (driving) 6.1f else 4.5f) + cameraPitch * 0.055f
         val targetY = if (driving) 0.8f else 1.25f
         Matrix.setLookAtM(view, 0, eyeX, eyeY, eyeZ, playerX, targetY, playerZ, 0f, 1f, 0f)
         Matrix.multiplyMM(vp, 0, projection, 0, view, 0)
@@ -310,25 +314,55 @@ class CityRenderer : GLSurfaceView.Renderer {
 
     fun onTouchEvent(event: MotionEvent): Boolean {
         when (event.actionMasked) {
-            MotionEvent.ACTION_DOWN -> {
-                lastX = event.x; lastY = event.y
-                leftTouch = event.x < screenWidth * 0.48f
-                if (leftTouch) { moveX = 0f; moveY = 0f }
+            MotionEvent.ACTION_DOWN, MotionEvent.ACTION_POINTER_DOWN -> {
+                val index = event.actionIndex
+                val id = event.getPointerId(index)
+                val x = event.getX(index)
+                val y = event.getY(index)
+                if (x < screenWidth * 0.48f && leftPointerId == -1) {
+                    leftPointerId = id
+                    leftTouch = true
+                } else if (rightPointerId == -1) {
+                    rightPointerId = id
+                    rightLastX = x
+                    rightLastY = y
+                }
             }
             MotionEvent.ACTION_MOVE -> {
-                val dx = (event.x-lastX)/screenWidth
-                val dy = (event.y-lastY)/screenHeight
-                if (leftTouch) {
-                    moveX = ((event.x/screenWidth - 0.24f) * 4.2f).coerceIn(-1f,1f)
-                    moveY = ((event.y/screenHeight - 0.68f) * 3.0f).coerceIn(-1f,1f)
-                } else {
-                    cameraYaw -= dx * 3.2f
-                    cameraPitch = (cameraPitch - dy*40f).coerceIn(5f,25f)
+                for (index in 0 until event.pointerCount) {
+                    val id = event.getPointerId(index)
+                    val x = event.getX(index)
+                    val y = event.getY(index)
+                    if (id == leftPointerId) {
+                        moveX = ((x / screenWidth - 0.24f) * 4.2f).coerceIn(-1f, 1f)
+                        moveY = ((y / screenHeight - 0.68f) * 3.0f).coerceIn(-1f, 1f)
+                    } else if (id == rightPointerId) {
+                        val dx = (x - rightLastX) / screenWidth
+                        val dy = (y - rightLastY) / screenHeight
+                        cameraYaw -= dx * 3.2f
+                        cameraPitch = (cameraPitch - dy * 40f).coerceIn(5f, 25f)
+                        rightLastX = x
+                        rightLastY = y
+                    }
                 }
-                lastX = event.x; lastY = event.y
             }
-            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                if (leftTouch) { moveX = 0f; moveY = 0f }
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_POINTER_UP, MotionEvent.ACTION_CANCEL -> {
+                if (event.actionMasked == MotionEvent.ACTION_CANCEL) {
+                    leftPointerId = -1
+                    rightPointerId = -1
+                    leftTouch = false
+                    moveX = 0f
+                    moveY = 0f
+                } else {
+                    val id = event.getPointerId(event.actionIndex)
+                    if (id == leftPointerId) {
+                        leftPointerId = -1
+                        leftTouch = false
+                        moveX = 0f
+                        moveY = 0f
+                    }
+                    if (id == rightPointerId) rightPointerId = -1
+                }
             }
         }
         return true
