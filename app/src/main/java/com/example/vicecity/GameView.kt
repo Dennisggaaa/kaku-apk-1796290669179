@@ -22,6 +22,8 @@ class GameView(context: Context) : GLSurfaceView(context) {
     fun toggleVehicle(): Boolean = renderer.toggleVehicle()
     fun fire() = renderer.fire()
     fun cycleWeapon() = renderer.cycleWeapon()
+    fun spawnNextVehicle() = renderer.getSimulation().spawnNextVehicle()
+    fun upgradeVehicle(): Boolean = renderer.getSimulation().upgradeCurrentVehicle()
     fun getSimulation(): SandboxSimulation = renderer.getSimulation()
 
     override fun onTouchEvent(event: MotionEvent): Boolean = renderer.onTouchEvent(event)
