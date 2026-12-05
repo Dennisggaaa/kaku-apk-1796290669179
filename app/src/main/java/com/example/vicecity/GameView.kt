@@ -8,7 +8,7 @@ class GameView(context: Context) : GLSurfaceView(context) {
     private val renderer: CityRenderer
 
     init {
-        setEGLContextClientVersion(2)
+        setEGLContextClientVersion(3)
         preserveEGLContextOnPause = true
         renderer = CityRenderer()
         setRenderer(renderer)
@@ -18,6 +18,11 @@ class GameView(context: Context) : GLSurfaceView(context) {
     fun setDrivingMode(enabled: Boolean) {
         renderer.setDrivingMode(enabled)
     }
+
+    fun toggleVehicle(): Boolean = renderer.toggleVehicle()
+    fun fire() = renderer.fire()
+    fun cycleWeapon() = renderer.cycleWeapon()
+    fun getSimulation(): SandboxSimulation = renderer.getSimulation()
 
     override fun onTouchEvent(event: MotionEvent): Boolean = renderer.onTouchEvent(event)
 }
