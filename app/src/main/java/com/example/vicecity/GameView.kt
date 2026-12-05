@@ -9,12 +9,15 @@ class GameView(context: Context) : GLSurfaceView(context) {
 
     init {
         setEGLContextClientVersion(2)
+        preserveEGLContextOnPause = true
         renderer = CityRenderer()
         setRenderer(renderer)
         renderMode = RENDERMODE_CONTINUOUSLY
     }
 
-    override fun onTouchEvent(event: MotionEvent): Boolean {
-        return renderer.onTouchEvent(event)
+    fun setDrivingMode(enabled: Boolean) {
+        renderer.setDrivingMode(enabled)
     }
+
+    override fun onTouchEvent(event: MotionEvent): Boolean = renderer.onTouchEvent(event)
 }
