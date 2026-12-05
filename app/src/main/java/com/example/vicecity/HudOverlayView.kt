@@ -90,7 +90,7 @@ class HudOverlayView(context: Context, private val simulation: SandboxSimulation
         canvas.drawText(simulation.timeText(), right - 14f, top + 25f, p)
         p.textSize = 15f
         p.color = 0xFF83E08A.toInt()
-        canvas.drawText("$" + String.format("%08d", simulation.money), right - 14f, top + 48f, p)
+        canvas.drawText("\$" + String.format("%08d", simulation.money), right - 14f, top + 48f, p)
         p.textAlign = Paint.Align.LEFT
         drawBar(canvas, left + 14f, top + 61f, 210f, 10f, simulation.health / 100f, 0xFFE94A43.toInt())
         drawBar(canvas, left + 14f, top + 78f, 210f, 8f, simulation.armor / 100f, 0xFFE6E9E8.toInt())
