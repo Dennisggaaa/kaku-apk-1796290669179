@@ -13,6 +13,7 @@ class HudOverlayView(context: Context, private val simulation: SandboxSimulation
     private val p = Paint(Paint.ANTI_ALIAS_FLAG)
     private val bounds = RectF()
     private val radarClip = Path()
+    private val radarTexture = TextureAtlasGenerator.createRadarTexture(256)
 
     init {
         setLayerType(View.LAYER_TYPE_SOFTWARE, null)
@@ -40,15 +41,7 @@ class HudOverlayView(context: Context, private val simulation: SandboxSimulation
         radarClip.reset()
         radarClip.addCircle(cx, cy, 63f, Path.Direction.CW)
         canvas.clipPath(radarClip)
-        p.color = 0xFF39473E.toInt()
-        canvas.drawRect(cx - 64f, cy - 64f, cx + 64f, cy + 64f, p)
-        p.color = 0xFF7D8278.toInt()
-        p.strokeWidth = 7f
-        for (i in -3..3) {
-            val off = i * 26f
-            canvas.drawLine(cx + off, cy - 70f, cx + off, cy + 70f, p)
-            canvas.drawLine(cx - 70f, cy + off, cx + 70f, cy + off, p)
-        }
+        canvas.drawBitmap(radarTexture, null, RectF(cx - 64f, cy - 64f, cx + 64f, cy + 64f), p)
         p.color = 0xFFFFD47A.toInt()
         canvas.drawCircle(cx, cy, 3.5f, p)
         p.color = 0xFF62D8E7.toInt()
