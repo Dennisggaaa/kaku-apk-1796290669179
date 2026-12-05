@@ -234,7 +234,7 @@ class SandboxSimulation {
                 playerZ = nextZ
             } else {
                 vehicleSpeed *= -0.24f
-                car?.health = (car.health - 7f).coerceAtLeast(0f)
+                if (car != null) car.health = (car.health - 7f).coerceAtLeast(0f)
                 addWanted(1)
             }
             car?.x = playerX
