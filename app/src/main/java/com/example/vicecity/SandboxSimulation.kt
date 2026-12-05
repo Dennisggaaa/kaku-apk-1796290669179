@@ -87,6 +87,7 @@ class SandboxSimulation {
     private var playerCar: GameCar? = null
     private var lastPlayerX = 0f
     private var lastPlayerZ = 0f
+    private var nextVehicleIndex = 0
 
     init {
         val palette = VehicleKind.values().filter { it != VehicleKind.POLICE }
@@ -134,6 +135,23 @@ class SandboxSimulation {
     fun toggleVehicle(): Boolean {
         if (driving) setDrivingMode(false) else setDrivingMode(true)
         return driving
+    }
+
+    fun spawnNextVehicle() {
+        val choices = arrayOf(VehicleKind.MUSCLE, VehicleKind.SPORT, VehicleKind.SUV)
+        val kind = choices[nextVehicleIndex % choices.size]
+        nextVehicleIndex++
+        val car = GameCar(playerX + 3.2f, playerZ + 2.4f, playerYaw, 0f, kind)
+        traffic.add(0, car)
+    }
+
+    fun upgradeCurrentVehicle(): Boolean {
+        val car = playerCar ?: return false
+        if (money < 500) return false
+        money -= 500
+        car.health = (car.health + 25f).coerceAtMost(150f)
+        vehicleSpeed = (vehicleSpeed * 1.08f).coerceAtMost(car.kind.topSpeed + 3f)
+        return true
     }
 
     fun cycleWeapon() {
